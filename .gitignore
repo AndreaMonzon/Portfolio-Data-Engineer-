@@ -8,3 +8,27 @@ __pycache__/
 *.pyc
 airflow/data/comarb_staging/
 airflow/data/comarb_procesados.json
+
+
+# Entornos virtuales y caché de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Archivos de entorno y secretos 
+.env
+airflow/.env
+*.env
+
+# Datos de Airflow (logs y carpetas de datos gigantes)
+airflow/logs/
+airflow/data/
+airflow/config/
+postgres-db-volume/
+
+# Archivos temporales y del sistema
+.DS_Store
+Thumbs.db
+*.log

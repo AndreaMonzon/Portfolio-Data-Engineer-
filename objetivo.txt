@@ -1,0 +1,49 @@
+Objetivo del trabajo
+
+Es un proyecto de portfolio que simula un problema real de una administración tributaria: detectar contribuyentes
+ con comportamientos sospechosos en sus declaraciones juradas mensuales, por ejemplo uno que de golpe declara
+  muchísimo menos que antes.
+
+Como no podés usar datos reales (confidenciales), generás datos ficticios y le “plantás” anomalías a propósito,
+ guardando la lista de cuáles son. Más adelante vas a construir un detector que no ve esa lista,
+  y después comparás lo que detectó contra la verdad para medir qué tan bien funciona 
+  (cuántos casos encontró y cuántos falsos positivos tuvo).
+
+El proyecto completo va a mostrar: generación de datos a escala con Spark, calidad de datos, 
+detección (reglas y modelo estadístico), evaluación con métricas, orquestación con Airflow y
+ almacenamiento en Postgres. Hoy solo está hecha la primera parte: el generador.
+
+ Qué hace cada archivo
+
+src/config.py es el panel de control. No ejecuta nada: guarda los parámetros que usan los demás archivos, 
+como la semilla aleatoria (para que siempre salgan los mismos datos), cuántos contribuyentes y meses generar,
+ los rubros ficticios con su alícuota y estacionalidad, los tamaños de contribuyente, y qué porcentaje de ellos será anómalo 
+ y cuánto cae su base imponible. Si querés cambiar el experimento, tocás este archivo.
+
+src/generador.py es el núcleo. Sus funciones, en orden:
+
+generar_contribuyentes: crea los contribuyentes con rubro, tamaño, régimen y fecha de alta.
+tabla_alicuotas: arma la tabla de alícuota por rubro.
+generar_base_imponible: calcula cuánto declara cada uno cada mes, combinando el nivel del rubro, 
+el tamaño, una variación propia, la estacionalidad (por ejemplo, turismo sube en verano), una tendencia suave y ruido aleatorio.
+inyectar_caida_brusca: elige un 2,5% de contribuyentes y a partir de cierto mes les baja la base entre 20% y 50%. 
+Devuelve la tabla de etiquetas con quién, desde qué período y qué tipo de anomalía.
+generar_declaraciones: convierte la base en declaraciones con alícuota, impuesto, rectificativas normales y fecha de presentación.
+generar_pagos: genera los pagos, la mayoría completos y algunos parciales o tardíos (comportamiento normal, no anomalía).
+generar: llama a todo lo anterior y devuelve las cinco tablas.
+
+src/main.py es el que ejecutás. Llama al generador y guarda cada tabla en data/sintetico/ (Parquet, o CSV si falta pyarrow), 
+y muestra cuántas filas generó.
+
+src/validar_visual.py es un control de calidad manual. Genera los datos y 
+dibuja un gráfico con algunos contribuyentes normales y otros con caída, 
+para que confirmes a ojo que las anomalías se ven como deberían.
+
+requirements.txt lista las librerías a instalar.
+
+Las cinco tablas que salen
+contribuyentes: quiénes son.
+alicuotas_rubro: alícuota por rubro.
+declaraciones: lo que declaran cada mes.
+pagos: lo que pagan.
+etiquetas_anomalias: la respuesta correcta. El detector no puede leerla; se usa solo al final para evaluar.

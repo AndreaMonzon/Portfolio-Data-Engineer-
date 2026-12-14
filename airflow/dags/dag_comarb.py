@@ -1,11 +1,10 @@
 from datetime import datetime, timedelta
 import glob
 import os
-
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.exceptions import AirflowSkipException
-
+from src import 
 BASE_DIR = os.getenv("COMARB_RAIZ", "/opt/airflow/data/comarb")
 REQUIRED_FOLDERS =  ["901", "904", "905", "906", "908", "916"]
 
