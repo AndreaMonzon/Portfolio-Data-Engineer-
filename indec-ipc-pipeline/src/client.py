@@ -35,15 +35,21 @@ class IndecClient:
         self.session = self._build_session()
 
     def _build_session(self) -> requests.Session:
+        #Crea una sesión reutilizable. Mantiene cookies, headers, conexiones
         session = requests.Session()
         retry = Retry(
+            #máximo 3 reintentos
             total=3,
+            #espera 1s, 2s, 4s entre reintentos  (backoff exponencial)
             backoff_factor=1,
+            #reintenta solo en estos códigos 
             status_forcelist=[429, 500, 502, 503, 504],
             allowed_methods=["GET"],
         )
+        
         adapter = HTTPAdapter(max_retries=retry)
         session.mount("https://", adapter)
+      
         session.headers.update({
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/json",
@@ -52,6 +58,7 @@ class IndecClient:
 
     def fetch_ipc(
         self,
+        #periodo mayor o igual a 201612
         periodo: str = "gte.201612",
         region: str = "eq.Nacional",
         limit: int = 1000,

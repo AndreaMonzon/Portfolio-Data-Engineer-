@@ -2,13 +2,13 @@ import logging
 from dotenv import load_dotenv
 
 load_dotenv()  # carga .env antes de leer variables
-
+from src.load import load_to_oracle
 from src.client import IndecClient
 from src.transform import transform_ipc
-from src.load import load_to_oracle
+
 
 import os
-LOAD_TARGET = os.getenv("LOAD_TARGET", "sqlite")  # "sqlite" o "oracle"
+LOAD_TARGET = os.getenv("LOAD_TARGET", "oracle")  # "sqlite" o "oracle"
 
 if LOAD_TARGET == "oracle":
     from src.load import load_to_oracle as load_fn

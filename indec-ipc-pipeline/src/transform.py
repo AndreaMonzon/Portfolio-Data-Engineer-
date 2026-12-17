@@ -5,6 +5,7 @@ Transformación de los datos crudos de la API a formato tabular.
 - Pivotea formato largo (tipo_de_indicador) a ancho.
 - Normaliza variaciones de porcentaje a decimal.
 - Agrega columnas de fecha, año y mes.
+- Asegura el orden de las columnas para la carga a Oracle.
 """
 
 import pandas as pd
@@ -13,6 +14,7 @@ import pandas as pd
 MAPEO_RUBROS = {
     "Nivel general": "IPC - Nacional",
     "NIVEL GENERAL": "IPC - Nacional",
+    "Nivel General": "IPC - Nacional",
     "Alimentos y bebidas no alcohólicas": "Alimentos y bebidas",
     "Prendas de vestir y calzado": "Prendas de vestir y calzado",
     "Vivienda, agua, electricidad, gas y otros combustibles":
@@ -75,5 +77,11 @@ def transform_ipc(rows: list[dict]) -> pd.DataFrame:
     )
     pivot["anio"] = pivot["periodo_fecha"].dt.year
     pivot["mes"] = pivot["periodo_fecha"].dt.month
+
+    # Orden explícito de columnas para que coincida con el MERGE de Oracle
+    pivot = pivot[[
+        "rubro", "periodo", "ipc", "var_im", "var_ia",
+        "periodo_fecha", "anio", "mes",
+    ]]
 
     return pivot.sort_values(["rubro", "periodo"]).reset_index(drop=True)

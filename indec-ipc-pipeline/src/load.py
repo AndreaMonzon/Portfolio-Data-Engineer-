@@ -1,51 +1,30 @@
 """
-Carga del DataFrame transformado a SQLite.
+Carga del DataFrame transformado a Oracle.
 
-Se usa SQLite para el portfolio por ser zero-config y versionable
-(el archivo .db se genera localmente y no se sube al repo).
+Reutiliza get_connection() de conexion.py.
 """
 
-import sqlite3
-from pathlib import Path
-
+import logging
 import pandas as pd
 
-import logging
 from conexion import get_connection
-def load_to_sqlite(df: pd.DataFrame, db_path: str = "data/ipc.db") -> None:
-    """
-    Carga el DataFrame a una tabla 'ipc' en SQLite.
-
-    Args:
-        df: DataFrame transformado.
-        db_path: ruta del archivo SQLite.
-    """
-    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-
-    conn = sqlite3.connect(db_path)
-    try:
-        df.to_sql("ipc", conn, if_exists="replace", index=False)
-        conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_ipc_rubro_periodo "
-            "ON ipc(rubro, periodo)"
-        )
-        conn.commit()
-    finally:
-        conn.close()
-        
-        
-        # Agregar al final de src/load.py
-
 
 logger = logging.getLogger(__name__)
 
 
 def load_to_oracle(
     df: pd.DataFrame,
-    table_name: str = "ANALITICDESA.TABLA_IPC_API",
+    table_name: str = "ANALITICdesa.TABLA_IPC_API",
     mode: str = "merge",
 ) -> None:
-    """Carga el DataFrame a una tabla Oracle usando conexion.get_connection()."""
+    """
+    Carga el DataFrame a una tabla Oracle.
+
+    Args:
+        df: DataFrame transformado.
+        table_name: nombre de la tabla destino.
+        mode: "insert" inserta directo; "merge" hace upsert.
+    """
     if df.empty:
         logger.warning("DataFrame vacío, no se carga nada.")
         return
@@ -55,19 +34,25 @@ def load_to_oracle(
         raise RuntimeError("No se pudo obtener conexión a Oracle.")
 
     cursor = conn.cursor()
+
     try:
+        # Convertir NaN/NaT a None explícitamente para Oracle
         rows = [
-         [None if pd.isna(v) else v for v in row]
-          for row in df.itertuples(index=False, name=None)
-            ]
+            [None if pd.isna(v) else v for v in row]
+            for row in df.itertuples(index=False, name=None)
+        ]
+
         if mode == "insert":
             sql = f"""
                 INSERT INTO {table_name} (
                     RUBRO, PERIODO, IPC, VAR_IM, VAR_IA,
                     PERIODO_FECHA, ANIO, MES
-                ) VALUES (:1, :2, :3, :4, :5, :6, :7, :8)
+                ) VALUES (
+                    :1, :2, :3, :4, :5, :6, :7, :8
+                )
             """
             cursor.executemany(sql, rows)
+
         elif mode == "merge":
             sql = f"""
                 MERGE INTO {table_name} t
@@ -89,13 +74,14 @@ def load_to_oracle(
                     VALUES (s.RUBRO, s.PERIODO, s.IPC, s.VAR_IM, s.VAR_IA,
                             s.PERIODO_FECHA, s.ANIO, s.MES)
             """
-          
             cursor.executemany(sql, rows)
+
         else:
             raise ValueError(f"Modo no soportado: {mode}")
 
         conn.commit()
         logger.info("Cargadas %s filas en %s (modo=%s)", len(rows), table_name, mode)
+
     except Exception as e:
         conn.rollback()
         logger.error("Error en carga a Oracle: %s", e)
