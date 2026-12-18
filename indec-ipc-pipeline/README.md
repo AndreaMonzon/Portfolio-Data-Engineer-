@@ -18,6 +18,7 @@ Pipeline ETL que consume la API oficial del INDEC para obtener el Índice de Pre
 - **Configuración por variables de entorno** (`.env`), sin credenciales hardcodeadas.
 - **Visualización**: gráfico de evolución del IPC embebido en este README.
 
+
 ---
 
 
@@ -46,6 +47,29 @@ La carpeta `sql/` contiene 8 queries de análisis sobre `ANALITICdesa.TABLA_IPC_
 | `07_top_interanual.sql` | Top rubros interanual | `DENSE_RANK() OVER` |
 | `08_brecha_im_ia.sql` | Brecha mensual vs interanual | Agregaciones múltiples |
 
+
+
+
+## CI/CD
+
+El proyecto usa **GitHub Actions** para correr los tests automáticamente
+en cada `push` a `main` y en cada `pull_request`.
+
+El workflow está en `.github/workflows/tests.yml` y hace:
+
+1. **Checkout** del repo.
+2. **Setup** de Python 3.11.
+3. **Instalación** de dependencias (`requirements.txt`).
+4. **Ejecución** de `pytest -v`.
+
+Si los tests pasan, el badge queda en verde. Si fallan, el badge queda en rojo
+y GitHub muestra el detalle del error.
+
+### ¿Por qué?
+
+- **Detecta errores temprano**: si un cambio rompe la transformación o el cliente, te enterás antes de mergear.
+- **Garantiza reproducibilidad**: corre en un entorno limpio (Ubuntu + Python 3.11), no en tu máquina.
+- **Ahorra tiempo**: no tenés que correr los tests manualmente en cada cambio.
 
 ## Stack
 
