@@ -1,6 +1,5 @@
 # INDEC IPC Pipeline
 
-[![Tests](https://github.com/AndreaMonzon/Portfolio-Data-Engineer-/actions/workflows/tests.yml/badge.svg)](https://github.com/AndreaMonzon/Portfolio-Data-Engineer-/actions/workflows/tests.yml)
 
 Pipeline ETL que consume la API oficial del INDEC para obtener el Índice de Precios al Consumidor (IPC) de Argentina, lo transforma a formato tabular, lo carga en Oracle y lo analiza con SQL avanzado.
 
@@ -47,7 +46,20 @@ La carpeta `sql/` contiene 8 queries de análisis sobre `ANALITICdesa.TABLA_IPC_
 | `07_top_interanual.sql` | Top rubros interanual | `DENSE_RANK() OVER` |
 | `08_brecha_im_ia.sql` | Brecha mensual vs interanual | Agregaciones múltiples |
 
+## Agente de consulta con IA
 
+El pipeline incluye un agente que recibe preguntas en lenguaje natural,
+genera SQL contra `ANALITICdesa.TABLA_IPC_API`, lo ejecuta y devuelve
+la respuesta interpretada.
+
+**Flujo**: pregunta → Claude genera SQL → `ejecutar_sql` lo ejecuta →
+resultado vuelve a Claude → respuesta en español.
+
+**Ejemplo**:
+```python
+from agent.query_agent import preguntar
+preguntar("¿Qué rubro tuvo la mayor variación mensual en octubre 2026?")
+# → "Vivienda, agua, electricidad y otros combustibles, con 2.8%"
 
 
 ## CI/CD
@@ -70,6 +82,10 @@ y GitHub muestra el detalle del error.
 - **Detecta errores temprano**: si un cambio rompe la transformación o el cliente, te enterás antes de mergear.
 - **Garantiza reproducibilidad**: corre en un entorno limpio (Ubuntu + Python 3.11), no en tu máquina.
 - **Ahorra tiempo**: no tenés que correr los tests manualmente en cada cambio.
+
+
+
+
 
 ## Stack
 

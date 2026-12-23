@@ -36,5 +36,5 @@ def run(periodo: str = "gte.201612", table_name: str = "ANALITICdesa.TABLA_IPC_A
     load_to_oracle(df, table_name=table_name, mode="merge")
     logger.info("Carga finalizada")
 
-if __name__ == "__main__":
+if __name__ == "__main__":  
     run()
